@@ -1,0 +1,128 @@
+{
+  "165327": {
+    "codigo": "165327",
+    "descricao": "",
+    "peso_cx": 15.0,
+    "peso_un": 2.5,
+    "un_por_cx": 6.0
+  },
+  "158268": {
+    "codigo": "158268",
+    "descricao": "",
+    "peso_cx": 12.5,
+    "peso_un": 2.5,
+    "un_por_cx": 5.0
+  },
+  "1513": {
+    "codigo": "1513",
+    "descricao": "",
+    "peso_cx": 10.0,
+    "peso_un": 0.5,
+    "un_por_cx": 20.0
+  },
+  "132838": {
+    "codigo": "132838",
+    "descricao": "",
+    "peso_cx": 5.05,
+    "peso_un": 1.01,
+    "un_por_cx": 5.0
+  },
+  "779": {
+    "codigo": "779",
+    "descricao": "",
+    "peso_cx": 20.0,
+    "peso_un": 5.0,
+    "un_por_cx": 4.0
+  },
+  "169831": {
+    "codigo": "169831",
+    "descricao": "#N/A",
+    "peso_cx": 6.0,
+    "peso_un": 1.0,
+    "un_por_cx": 6.0
+  },
+  "112539": {
+    "codigo": "112539",
+    "descricao": "EMPANADO CHICKEN CROC 300G CG LEBON",
+    "peso_cx": 3.6,
+    "peso_un": 0.3,
+    "un_por_cx": 12.0
+  },
+  "113393": {
+    "codigo": "113393",
+    "descricao": "HAMBURGUER TRAD 36X90G CG BRASA",
+    "peso_cx": 3.24,
+    "peso_un": 0.09,
+    "un_por_cx": 36.0
+  },
+  "124310": {
+    "codigo": "124310",
+    "descricao": "LASANHA BOLONHESA 600G CG LEBON",
+    "peso_cx": 6.0,
+    "peso_un": 0.6,
+    "un_por_cx": 10.0
+  },
+  "4199": {
+    "codigo": "4199",
+    "descricao": "FARINHA ROSCA 5KG CONFEPAN PREMIUM",
+    "peso_cx": 30.0,
+    "peso_un": 5.0,
+    "un_por_cx": 6.0
+  },
+  "93002": {
+    "codigo": "93002",
+    "descricao": "ALHO TRITURADO S/SAL 3KG DI MARIA",
+    "peso_cx": 3.0,
+    "peso_un": 3.0,
+    "un_por_cx": 1.0,
+    "fatores_pares": {}
+  },
+  "99439": {
+    "codigo": "99439",
+    "descricao": "ANEIS CEBOLA EMP 1,05KG CG MCCAIN N",
+    "peso_cx": 10.5,
+    "peso_un": 1.05,
+    "un_por_cx": 10.0,
+    "fatores_pares": {}
+  },
+  "163861": {
+    "codigo": "163861",
+    "descricao": "HAMBURGUER COSTELA 20X150G CG BRASA",
+    "peso_cx": 3.0,
+    "peso_un": 0.15,
+    "un_por_cx": 20.0,
+    "fatores_pares": {}
+  },
+  "113280": {
+    "codigo": "113280",
+    "descricao": "#N/A",
+    "peso_cx": 18.0,
+    "peso_un": 1.0,
+    "un_por_cx": 18.0,
+    "fatores_pares": {}
+  },
+  "290": {
+    "codigo": "290",
+    "descricao": "FGO MEIO DA ASA IF DIPLOMATA",
+    "peso_cx": 18.0,
+    "peso_un": 1.0,
+    "un_por_cx": 18.0,
+    "fatores_pares": {}
+  },
+  "113389": {
+    "codigo": "113389",
+    "descricao": "HAMBURGUER TRAD 36X56G CG BRASA",
+    "peso_cx": 2.016,
+    "peso_un": 0.056,
+    "un_por_cx": 36.0,
+    "fatores_pares": {}
+  },
+  "103352": {
+    "codigo": "103352",
+    "descricao": "TAMPA ISOP P/N7, N8 E N9 100UN COPOBRAS",
+    "peso_cx": 0.0,
+    "peso_un": 0.0,
+    "un_por_cx": 100.0,
+    "fatores_pares": {}
+  }
+}

@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sobras &amp; Faltas — Padrão 1707</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    function reportarErroCmd(origem, mensagem, stack) {
+      var sub = document.getElementById("statusSub");
+      if (sub) sub.textContent = "ERRO (" + origem + "): " + mensagem;
+      fetch("/api/log_erro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          origem: origem,
+          mensagem: String(mensagem),
+          stack: String(stack || "")
+        })
+      }).catch(function () {});
+    }
+
+    window.addEventListener("error", function (ev) {
+      var detalhe = (ev.error && ev.error.stack) ? ev.error.stack : ((ev.filename || "index.html") + ":" + ev.lineno);
+      reportarErroCmd("JS", ev.message || "Erro de script", detalhe);
+    });
+
+    window.addEventListener("unhandledrejection", function (ev) {
+      var r = ev.reason;
+      reportarErroCmd("Promise", (r && r.message) ? r.message : String(r), (r && r.stack) ? r.stack : "");
+    });
+  </script>
+</head>
+<body>
+
+  <!-- CABECALHO SUPERIOR PADRAO 1707 -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge">
+        <div id="statusDot" class="dot"></div>
+      </div>
+      <div class="brand-info">
+        <h1>Monitor Visual de Sobras</h1>
+        <small id="statusSub">Carregando planilha...</small>
+      </div>
+    </div>
+
+    <div id="regionSwitcher" class="region-switcher" title="Alternar região da planilha">
+      <div id="regionIndicator" class="region-indicator"></div>
+      <button type="button" class="reg-btn" data-reg="REGIONAL" onclick="selecionarRegiao('REGIONAL')">REGIONAL</button>
+      <button type="button" class="reg-btn" data-reg="LONDRINA" onclick="selecionarRegiao('LONDRINA')">LONDRINA</button>
+      <button type="button" class="reg-btn" data-reg="MARINGÁ" onclick="selecionarRegiao('MARINGÁ')">MARINGÁ</button>
+      <button type="button" class="reg-btn" data-reg="CASCAVEL" onclick="selecionarRegiao('CASCAVEL')">CASCAVEL</button>
+      <button type="button" class="reg-btn active" data-reg="PATO BRANCO" onclick="selecionarRegiao('PATO BRANCO')">PATO BRANCO</button>
+      <span class="global-hint">Visão Global</span>
+    </div>
+
+    <div class="conn-bar">
+      <span id="pillPend" class="pill-pend" onclick="ativarAba('pendencias')">Nenhuma atualização pendente</span>
+      <input id="inpUrl" type="text" placeholder="Link do SharePoint / Excel Online" style="width:210px;" />
+      <button class="btn-primary" onclick="conectar()">Conectar</button>
+      <button onclick="carregarPlanilha(true)">Sincronizar</button>
+      <button id="themeBtn" type="button" onclick="toggleTheme()" title="Alternar tema claro/escuro">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <span id="themeLabel">Claro</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- BARRA LATERAL RETRATIL A ESQUERDA -->
+    <aside id="sidebar" class="sidebar">
+      <button type="button" class="side-toggle" onclick="toggleSidebar()" title="Expandir ou recolher menu">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <span class="nav-label">Recolher Menu</span>
+      </button>
+
+      <button type="button" class="nav-item active" data-tab="consulta" onclick="ativarAba('consulta')" title="Consulta & Baixa Rápida">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span class="nav-label">Consulta Rápida</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="lote" onclick="ativarAba('lote')" title="Baixa em Lote">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+        <span class="nav-label">Baixa em Lote</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="pendencias" onclick="ativarAba('pendencias')" title="Atualizar no Excel">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <path d="M9 15l2 2 4-4"></path>
+        </svg>
+        <span class="nav-label">Atualizar no Excel</span>
+        <span id="cntPendTab" class="nav-badge">0</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="lista" onclick="ativarAba('lista')" title="Lista de Códigos (Imprimir)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        <span class="nav-label">Lista de Códigos</span>
+        <span id="cntListaTab" class="nav-badge">0</span>
+      </button>
+
+      <button type="button" class="nav-item" data-tab="catalogo" onclick="ativarAba('catalogo')" title="Catálogo 1707">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14"></line>
+          <line x1="4" y1="10" x2="4" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12" y2="3"></line>
+          <line x1="20" y1="21" x2="20" y2="16"></line>
+          <line x1="20" y1="12" x2="20" y2="3"></line>
+          <line x1="1" y1="14" x2="7" y2="14"></line>
+          <line x1="9" y1="8" x2="15" y2="8"></line>
+          <line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span class="nav-label">Catálogo 1707</span>
+      </button>
+    </aside>
+
+    <!-- AREA PRINCIPAL SEM SCROLL GERAL -->
+    <main class="workspace">
+      <div id="boxErrosPlanilha" class="alert-box" style="display:none;">
+        <div class="alert-head">
+          <span id="txtErrosPlanilha">0 linha(s) dentro de 1 mês com erro de leitura</span>
+          <button class="btn-sm" onclick="toggleErrosPlanilha()">Ver / Ocultar Linhas</button>
+        </div>
+        <div id="wrapTabelaErros" style="display:none; max-height: 180px; overflow-y: auto; margin-top:8px;">
+          <table>
+            <thead>
+              <tr><th>Linha</th><th>Código</th><th>Produto</th><th>Célula Qtd</th><th>Data</th><th>O que não foi entendido</th></tr>
+            </thead>
+            <tbody id="tbodyErrosPlanilha"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="main-split">
+        <div id="centerCol" class="center-col">
+          <!-- ABA 1: CONSULTA RAPIDA -->
+          <div id="tab-consulta" class="panel active">
+            <div class="card card-fill">
+              <div class="card-title"><span>Consultar e Abater Código Individual</span></div>
+              <div class="form-row">
+                <div>
+                  <label>CÓDIGO DO PRODUTO</label>
+                  <input id="qCod" type="text" placeholder="Ex: 124310" style="width:170px;" onkeydown="if(event.key==='Enter') consultarRapido()" />
+                </div>
+                <button class="btn-primary" onclick="consultarRapido()">Pesquisar</button>
+              </div>
+              <div id="qResultado" style="flex:1; min-height:0; overflow-y:auto; margin-top:6px;"></div>
+            </div>
+          </div>
+
+          <!-- ABA 2: BAIXA EM LOTE ESTENDIDA -->
+          <div id="tab-lote" class="panel">
+            <div class="lote-grid">
+              <div class="card lote-card-full">
+                <div class="card-title">
+                  <span>1. Adicionar Códigos e Quantidades</span>
+                  <div style="display:inline-flex;align-items:center;gap:6px;">
+                    <span style="font-size:11px;color:var(--muted);font-weight:600;">UNIDADE PADRÃO:</span>
+                    <select id="loteUnPadrao" style="height:28px;font-size:11.5px;">
+                      <option value="AUTO">Automática (da planilha)</option>
+                      <option value="UN">UN</option>
+                      <option value="CX">CX</option>
+                      <option value="KG">KG</option>
+                      <option value="PT">PT</option>
+                      <option value="FD">FD</option>
+                      <option value="BD">BD</option>
+                    </select>
+                  </div>
+                </div>
+                <small style="color:var(--muted);flex-shrink:0;">Cole a coluna de <b>Códigos</b> na esquerda e a de <b>Quantidades</b> na direita.</small>
+                <div class="lote-areas">
+                  <div>
+                    <label>CÓDIGOS (1 POR LINHA)</label>
+                    <textarea id="txtLoteCodigos" oninput="atualizarContagemLote()" placeholder="124310&#10;159022"></textarea>
+                  </div>
+                  <div>
+                    <label>QUANTIDADES (1 POR LINHA)</label>
+                    <textarea id="txtLoteQtds" oninput="atualizarContagemLote()" placeholder="10 UN&#10;5 CX"></textarea>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-shrink:0;">
+                  <span id="loteContador" class="tag tag-ok">0 código(s) • 0 quantidade(s)</span>
+                  <button class="btn-sm" onclick="limparLote()">Limpar Campos</button>
+                </div>
+                <div id="loteResumoMsg" style="flex-shrink:0;"></div>
+                <div id="loteConvBox" style="flex-shrink:0;"></div>
+                <button class="btn-primary" style="width:100%;margin-top:8px;height:38px;flex-shrink:0;" onclick="processarLote()">
+                  Calcular Baixas e Gerar Guia de Edição
+                </button>
+              </div>
+
+              <div class="card lote-card-full">
+                <div class="card-title">
+                  <span id="tituloLoteValores">2. Valores Retornados</span>
+                  <button class="btn-sm" onclick="copiarColunaValores()">Copiar Coluna de Valores</button>
+                </div>
+                <div class="lote-table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>#</th><th>Código</th><th>Produto</th><th>Pedido</th><th>Valor (Lista)</th><th>Status / Conferência</th></tr>
+                    </thead>
+                    <tbody id="tbodyLoteRes">
+                      <tr><td colspan="6" style="color:var(--muted);">Preencha os códigos e quantidades ao lado e clique em <b>Calcular Baixas e Gerar Guia de Edição</b>.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 3: ATUALIZAR NO EXCEL (TODAS AS REGIOES) -->
+          <div id="tab-pendencias" class="panel">
+            <div class="card card-fill">
+              <div class="card-title">
+                <span>Atualizar no Excel Online (Todas as Regiões)</span>
+                <button class="btn-danger btn-sm" onclick="limparPendencias()">Limpar Tudo</button>
+              </div>
+              <div class="scroll-box">
+                <table>
+                  <thead>
+                    <tr><th>Feito</th><th>Região</th><th>Onde</th><th>Código</th><th>Produto</th><th>Antes</th><th>Novo Valor</th><th>Ação</th></tr>
+                  </thead>
+                  <tbody id="tbodyPendencias"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 4: LISTA DE CODIGOS (IMPRIMIR) -->
+          <div id="tab-lista" class="panel">
+            <div class="card card-fill">
+              <div class="card-title">
+                <span>Lista de Códigos para Imprimir (Mais Antigo → Mais Novo)</span>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn-sm" onclick="copiarListaAcumulada()">Copiar Códigos</button>
+                  <button class="btn-danger btn-sm" onclick="limparListaAcumulada()">Limpar Tudo</button>
+                </div>
+              </div>
+              <div class="scroll-box">
+                <table>
+                  <thead>
+                    <tr><th>Hora</th><th>Região</th><th>Código</th><th>Produto</th><th>Status</th><th></th></tr>
+                  </thead>
+                  <tbody id="tbodyListaAcum"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 5: CATALOGO 1707 -->
+          <div id="tab-catalogo" class="panel">
+            <div class="card card-shrink">
+              <div class="card-title"><span>Cadastrar Fator de Conversão (Rotina 1707 &amp; Equivalências)</span></div>
+              <div class="form-row">
+                <div><label>CÓDIGO</label><input id="catCod" type="text" placeholder="Ex: 4199" style="width:105px;" /></div>
+                <div><label>DESCRIÇÃO</label><input id="catDesc" type="text" placeholder="Opcional" style="width:200px;" /></div>
+                <div><label>PESO 1 CX (KG)</label><input id="catPesoCx" type="text" placeholder="15" style="width:100px;" /></div>
+                <div><label>PESO 1 UN (KG)</label><input id="catPesoUn" type="text" placeholder="2.5" style="width:100px;" /></div>
+                <div><label>UN POR CX</label><input id="catUnCx" type="text" placeholder="6" style="width:85px;" /></div>
+                <div><label>1 [UNID A]</label><input id="catParDe" type="text" placeholder="FD" style="width:68px;" /></div>
+                <div><label>= QTD</label><input id="catParFator" type="text" placeholder="12" style="width:68px;" /></div>
+                <div><label>[UNID B]</label><input id="catParPara" type="text" placeholder="UN" style="width:68px;" /></div>
+                <button class="btn-primary" onclick="salvarCatalogoForm()">Salvar Conversão</button>
+              </div>
+            </div>
+            <div class="card card-fill">
+              <div class="card-title">
+                <span>Conversões Cadastradas</span>
+                <input id="catFiltro" type="text" placeholder="Filtrar código ou descrição..." oninput="renderCatalogo()" style="width:230px;height:30px;font-size:12px;" />
+              </div>
+              <div class="scroll-box">
+                <table>
+                  <thead>
+                    <tr><th>Código</th><th>Descrição</th><th>Peso 1 CX</th><th>Peso 1 UN</th><th>UN por CX</th><th>Outras Equivalências</th><th>Ações</th></tr>
+                  </thead>
+                  <tbody id="tbodyCatalogo"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAIXA UNIVERSAL DE HISTORICO A DIREITA -->
+        <aside class="history-aside">
+          <div class="hist-head">
+            <h3>Histórico Universal</h3>
+            <div style="display:flex;gap:5px;">
+              <button class="btn-sm" onclick="copiarColunaHistorico()" title="Copiar valores do histórico">Copiar Coluna</button>
+              <button class="btn-sm btn-danger" onclick="limparHistoricoUniversal()" title="Limpar histórico">Limpar</button>
+            </div>
+          </div>
+          <div id="histList" class="hist-list"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const ABAS_GLOBAIS = new Set(["pendencias", "lista", "catalogo"]);
+
+    let estado = {
+      localAtual: "PATO BRANCO",
+      abaAtiva: "consulta",
+      itens: [],
+      erros: [],
+      pendenciasGlobais: [],
+      catalogo: {},
+      catalogoEditando: null,
+      codigos_acumulados: [],
+      historico_universal: [],
+      resultadosLote: [],
+      convInvertida: false
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body) opts.body = JSON.stringify(body);
+      const r = await fetch(url, opts);
+      return await r.json();
+    }
+
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle("light-theme");
+      localStorage.setItem("theme_1707", isLight ? "light" : "dark");
+      document.getElementById("themeLabel").textContent = isLight ? "Escuro" : "Claro";
+    }
+
+    function aplicarPreferenciaTema() {
+      const saved = localStorage.getItem("theme_1707");
+      const isLight = saved === "light";
+      document.body.classList.toggle("light-theme", isLight);
+      document.getElementById("themeLabel").textContent = isLight ? "Escuro" : "Claro";
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById("sidebar");
+      const expanded = sb.classList.toggle("expanded");
+      localStorage.setItem("sidebar_expanded", expanded ? "1" : "0");
+    }
+
+    function aplicarPreferenciaSidebar() {
+      const saved = localStorage.getItem("sidebar_expanded");
+      const sb = document.getElementById("sidebar");
+      if (saved === "1") sb.classList.add("expanded");
+      else sb.classList.remove("expanded");
+    }
+
+    function atualizarIndicadorRegiao() {
+      const indicator = document.getElementById("regionIndicator");
+      const activeBtn = document.querySelector(".reg-btn.active");
+      if (!indicator || !activeBtn) return;
+      indicator.style.width = `${activeBtn.offsetWidth}px`;
+      indicator.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    }
+
+    function atualizarBotoesRegiao() {
+      const sw = document.getElementById("regionSwitcher");
+      sw.classList.toggle("global-mode", ABAS_GLOBAIS.has(estado.abaAtiva));
+      document.querySelectorAll(".reg-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.reg === estado.localAtual);
+      });
+      requestAnimationFrame(atualizarIndicadorRegiao);
+    }
+
+    function dispararAnimacaoTrocaLocal() {
+      const col = document.getElementById("centerCol");
+      const sub = document.getElementById("statusSub");
+      if (col) {
+        col.classList.remove("region-anim");
+        void col.offsetWidth;
+        col.classList.add("region-anim");
+      }
+      if (sub) {
+        sub.classList.add("sub-pulse");
+        setTimeout(() => sub.classList.remove("sub-pulse"), 320);
+      }
+    }
+
+    function ativarAba(nome) {
+      estado.abaAtiva = nome;
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === nome));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + nome));
+      atualizarBotoesRegiao();
+    }
+
+    async function selecionarRegiao(regiao) {
+      if (estado.localAtual === regiao) return;
+      estado.localAtual = regiao;
+      atualizarBotoesRegiao();
+      dispararAnimacaoTrocaLocal();
+      await carregarPlanilha(false);
+    }
+
+    window.addEventListener("resize", atualizarIndicadorRegiao);
+
+    async function init() {
+      try {
+        aplicarPreferenciaTema();
+        aplicarPreferenciaSidebar();
+        atualizarBotoesRegiao();
+        renderHistoricoUniversal();
+        const cfg = await api("/api/config");
+        if (cfg.sharepoint_url) document.getElementById("inpUrl").value = cfg.sharepoint_url;
+        if (cfg.ultimo_local) estado.localAtual = cfg.ultimo_local;
+        atualizarBotoesRegiao();
+        estado.catalogo = cfg.catalogo || {};
+        estado.codigos_acumulados = cfg.codigos_acumulados || [];
+        estado.historico_universal = cfg.historico_universal || [];
+        estado.pendenciasGlobais = cfg.pendencias_globais || [];
+        renderCatalogo();
+        renderListaAcumulada();
+        renderHistoricoUniversal();
+        renderPendencias();
+        atualizarContadores();
+        await carregarPlanilha(false);
+        setInterval(pollEstadoRapido, 5000);
+      } catch (err) {
+        reportarErroCmd("init", err.message, err.stack);
+      }
+    }
+
+    async function conectar() {
+      const url = document.getElementById("inpUrl").value.trim();
+      const res = await api("/api/conectar", "POST", { url });
+      if (!res.ok) {
+        alert(res.erro || "Erro ao conectar.");
+        return;
+      }
+      await carregarPlanilha(false);
+    }
+
+    async function carregarPlanilha(forcar) {
+      const local = estado.localAtual;
+      const url = document.getElementById("inpUrl").value.trim();
+      document.getElementById("statusSub").textContent = `Carregando ${local}...`;
+      const res = await api("/api/listar", "POST", { local, forcar, url });
+      const dot = document.getElementById("statusDot");
+      if (!res.ok) {
+        dot.classList.remove("ok");
+        document.getElementById("statusSub").textContent = res.erro || "Desconectado";
+        return;
+      }
+      dot.classList.add("ok");
+      document.getElementById("statusSub").textContent = `Aba: ${res.aba_real} • Atualizado às ${res.ultima_verificacao}`;
+      estado.itens = res.itens || [];
+      estado.erros = res.erros_identificacao_planilha || [];
+      estado.pendenciasGlobais = res.pendencias_globais || [];
+      estado.codigos_acumulados = res.codigos_acumulados || [];
+      estado.historico_universal = res.historico_universal || [];
+      atualizarContadores();
+      renderErrosPlanilha();
+      renderPendencias();
+      renderListaAcumulada();
+      renderHistoricoUniversal();
+    }
+
+    async function pollEstadoRapido() {
+      const res = await api("/api/estado_rapido?local=" + encodeURIComponent(estado.localAtual));
+      if (res.ok) {
+        estado.pendenciasGlobais = res.pendencias_globais || [];
+        estado.codigos_acumulados = res.codigos_acumulados || [];
+        estado.historico_universal = res.historico_universal || [];
+        atualizarContadores();
+        renderPendencias();
+        renderListaAcumulada();
+        renderHistoricoUniversal();
+      }
+    }
+
+    function atualizarContadores() {
+      const abertas = estado.pendenciasGlobais.filter(p => !p.concluido).length;
+      document.getElementById("cntPendTab").textContent = abertas;
+      document.getElementById("cntListaTab").textContent = estado.codigos_acumulados.length;
+
+      const pill = document.getElementById("pillPend");
+      if (abertas > 0) {
+        pill.textContent = `${abertas} linha(s) para atualizar no Excel`;
+        pill.classList.add("has");
+      } else {
+        pill.textContent = "Nenhuma atualização pendente";
+        pill.classList.remove("has");
+      }
+    }
+
+    function renderErrosPlanilha() {
+      const box = document.getElementById("boxErrosPlanilha");
+      if (!estado.erros.length) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      document.getElementById("txtErrosPlanilha").textContent =
+        `${estado.erros.length} linha(s) dentro de 1 mês na aba ${estado.localAtual} com unidade/quantidade não reconhecida (Conferência Manual):`;
+      document.getElementById("tbodyErrosPlanilha").innerHTML = estado.erros.map(e => `
+        <tr>
+          <td><b>${e.row_num}</b></td>
+          <td><b>${e.codigo}</b></td>
+          <td>${e.descricao || "—"}</td>
+          <td><span class="tag tag-conf">${e.qtd_original}</span></td>
+          <td>${e.data || "—"}</td>
+          <td style="color:var(--amber-text);">${e.erro_leitura}</td>
+        </tr>
+      `).join("");
+    }
+
+    function toggleErrosPlanilha() {
+      const el = document.getElementById("wrapTabelaErros");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    /* HISTORICO UNIVERSAL */
+    function renderHistoricoUniversal() {
+      const box = document.getElementById("histList");
+      if (!estado.historico_universal.length) {
+        box.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:6px 2px;">Nenhuma ocorrência registrada ainda.</div>`;
+        return;
+      }
+
+      box.innerHTML = estado.historico_universal.map(h => {
+        let acaoTag = "";
+        let cardTipoClass = "";
+        if (h.tipo_acao === "EXCLUIR") {
+          acaoTag = `<span class="tag tag-conf">EXCLUIR LINHA</span>`;
+          cardTipoClass = "tipo-alerta";
+        } else if (h.tipo_acao === "EDITAR") {
+          acaoTag = `<span class="tag tag-val">EDITAR LINHA</span>`;
+        } else if (h.tipo_acao === "EXCLUIR_E_EDITAR") {
+          acaoTag = `<span class="tag tag-conf">EXCLUIR + EDITAR</span>`;
+          cardTipoClass = "tipo-alerta";
+        } else if (h.tipo_acao === "CATALOGO") {
+          acaoTag = `<span class="tag tag-conf">ADD CATÁLOGO</span>`;
+          cardTipoClass = "tipo-alerta";
+        } else if (h.tipo_acao === "CONFERIR") {
+          acaoTag = `<span class="tag tag-conf">CONFERIR</span>`;
+          cardTipoClass = "tipo-alerta";
+        } else if (h.tipo_acao === "IMPRIMIR") {
+          cardTipoClass = "tipo-imprimir";
+        }
+
+        let resBadge = "";
+        let btnCopiar = "";
+        if (h.tipo_acao === "IMPRIMIR") {
+          resBadge = `<span class="tag tag-imp">IMPRIMIR (Em branco)</span>`;
+        } else if (h.resultado_lista && h.resultado_lista !== "CONFERIR") {
+          const cls = h.resultado_lista === "OK" ? "tag-ok" : "tag-val";
+          resBadge = `<span class="tag ${cls}">${h.resultado_lista}</span>`;
+          btnCopiar = `<button class="btn-sm" onclick="navigator.clipboard.writeText('${String(h.resultado_lista).replace(/'/g, "\\'")}')">Copiar</button>`;
+        }
+
+        return `
+          <div class="hist-card ${cardTipoClass}">
+            <div class="hist-top">
+              <div class="hist-cod-wrap">
+                <span class="hist-cod">${h.codigo}</span>
+                <span class="hist-reg">(${h.regiao})</span>
+              </div>
+              <span class="hist-time">${h.hora}</span>
+            </div>
+            <div class="hist-detalhe">${h.detalhe}</div>
+            <div class="hist-bottom">
+              <div class="hist-actions">${acaoTag}</div>
+              <div class="hist-actions">${resBadge}${btnCopiar}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function copiarColunaHistorico() {
+      if (!estado.historico_universal.length) return;
+      const txt = estado.historico_universal.map(h => (h.resultado_lista === "CONFERIR" ? "" : (h.resultado_lista || ""))).join("\n");
+      navigator.clipboard.writeText(txt);
+    }
+
+    async function limparHistoricoUniversal() {
+      const res = await api("/api/historico/limpar", "POST", {});
+      if (res.ok) {
+        estado.historico_universal = [];
+        renderHistoricoUniversal();
+      }
+    }
+
+    /* BAIXA EM LOTE */
+    function atualizarContagemLote() {
+      const cods = document.getElementById("txtLoteCodigos").value.split(/\r?\n/).filter(x => x.trim() !== "");
+      const qtds = document.getElementById("txtLoteQtds").value.split(/\r?\n/).filter(x => x.trim() !== "");
+      document.getElementById("loteContador").textContent = `${cods.length} código(s) • ${qtds.length} quantidade(s)`;
+    }
+
+    function limparLote() {
+      document.getElementById("txtLoteCodigos").value = "";
+      document.getElementById("txtLoteQtds").value = "";
+      document.getElementById("loteResumoMsg").innerHTML = "";
+      document.getElementById("loteConvBox").innerHTML = "";
+      document.getElementById("tituloLoteValores").textContent = "2. Valores Retornados";
+      document.getElementById("tbodyLoteRes").innerHTML = `<tr><td colspan="6" style="color:var(--muted);">Preencha os códigos e quantidades ao lado e clique em <b>Calcular Baixas e Gerar Guia de Edição</b>.</td></tr>`;
+      atualizarContagemLote();
+    }
+
+    function renderBoxConversao(conv, callbackStr) {
+      const uOrig = conv.un_orig_sigla || "UN";
+      const uDest = conv.un_dest_sigla || "FD";
+      const ladoA = estado.convInvertida ? uOrig : uDest;
+      const ladoB = estado.convInvertida ? uDest : uOrig;
+
+      return `
+        <div class="conv-card">
+          <h4>Falta conversão para o código ${conv.codigo} ${conv.descricao ? "(" + conv.descricao + ")" : ""}</h4>
+          <p style="font-size:11.5px;color:var(--text);">
+            Na planilha consta <b>"${conv.un_origem}"</b> e o pedido está em <b>"${conv.un_destino}"</b>.
+          </p>
+          <div class="conv-pair-box">
+            <span><b>1 ${ladoA}</b> =</span>
+            <input id="convParFator" type="text" placeholder="Ex: 12" style="width:80px;" />
+            <span><b>${ladoB}</b></span>
+            <button type="button" class="btn-sm" onclick="inverterParConv('${conv.codigo}','${(conv.descricao||"").replace(/'/g,"")}','${conv.un_origem}','${conv.un_destino}','${uOrig}','${uDest}','${callbackStr}')">Inverter</button>
+          </div>
+          <div class="conv-grid">
+            <div><label>PESO 1 CX (KG)</label><input id="convPesoCx" type="text" placeholder="15" /></div>
+            <div><label>PESO 1 UN (KG)</label><input id="convPesoUn" type="text" placeholder="2.5" /></div>
+            <div><label>UN POR CX</label><input id="convUnCx" type="text" placeholder="6" /></div>
+          </div>
+          <button class="btn-primary" onclick="salvarConvInline('${conv.codigo}','${(conv.descricao||"").replace(/'/g,"")}','${ladoA}','${ladoB}','${callbackStr}')">
+            Salvar Conversão e Reprocessar
+          </button>
+        </div>
+      `;
+    }
+
+    function inverterParConv(codigo, descricao, un_origem, un_destino, un_orig_sigla, un_dest_sigla, callbackStr) {
+      estado.convInvertida = !estado.convInvertida;
+      const html = renderBoxConversao({ codigo, descricao, un_origem, un_destino, un_orig_sigla, un_dest_sigla }, callbackStr);
+      if (callbackStr === "lote") document.getElementById("loteConvBox").innerHTML = html;
+      else document.getElementById("qConvInline").innerHTML = html;
+    }
+
+    async function salvarConvInline(codigo, descricao, ladoA, ladoB, callbackStr) {
+      const parFator = document.getElementById("convParFator")?.value.trim() || "";
+      const pesoCx = document.getElementById("convPesoCx")?.value.trim() || "";
+      const pesoUn = document.getElementById("convPesoUn")?.value.trim() || "";
+      const unCx = document.getElementById("convUnCx")?.value.trim() || "";
+
+      const res = await api("/api/catalogo/salvar", "POST", {
+        codigo,
+        descricao,
+        peso_cx: pesoCx,
+        peso_un: pesoUn,
+        un_por_cx: unCx,
+        par_un_de: ladoA,
+        par_un_para: ladoB,
+        par_fator: parFator
+      });
+
+      if (!res.ok) {
+        alert(res.erro || "Preencha um valor de conversão válido.");
+        return;
+      }
+
+      estado.catalogo = res.catalogo || {};
+      estado.convInvertida = false;
+      renderCatalogo();
+
+      if (callbackStr === "lote") {
+        document.getElementById("loteConvBox").innerHTML = "";
+        await processarLote();
+      } else {
+        await executarBaixaRapida();
+      }
+    }
+
+    async function processarLote() {
+      const local = estado.localAtual;
+      const url = document.getElementById("inpUrl").value.trim();
+      const unPadrao = document.getElementById("loteUnPadrao").value;
+      const cods = document.getElementById("txtLoteCodigos").value.split(/\r?\n/);
+      const qtds = document.getElementById("txtLoteQtds").value.split(/\r?\n/);
+      const max = Math.max(cods.length, qtds.length);
+      const itens = [];
+      for (let i = 0; i < max; i++) {
+        const c = (cods[i] || "").trim();
+        const q = (qtds[i] || "").trim();
+        if (!c && !q) continue;
+        itens.push({ ordem: itens.length + 1, codigo: c, qtd: q });
+      }
+      if (!itens.length) {
+        document.getElementById("loteResumoMsg").innerHTML = `<div class="msg-err">Cole os códigos e quantidades antes de calcular.</div>`;
+        return;
+      }
+
+      const res = await api("/api/baixar_lote", "POST", { local, itens, un_padrao: unPadrao, url });
+      if (!res.ok) {
+        document.getElementById("loteResumoMsg").innerHTML = `<div class="msg-err">${res.erro}</div>`;
+        return;
+      }
+
+      estado.resultadosLote = res.resultados || [];
+      estado.pendenciasGlobais = res.pendencias_globais || [];
+      estado.codigos_acumulados = res.codigos_acumulados || [];
+      estado.historico_universal = res.historico_universal || [];
+      atualizarContadores();
+      renderPendencias();
+      renderListaAcumulada();
+      renderHistoricoUniversal();
+
+      document.getElementById("tituloLoteValores").textContent =
+        `2. Valores Retornados (${res.total_baixados} baixados • ${res.total_imprimir} imprimir)`;
+
+      document.getElementById("loteResumoMsg").innerHTML = `
+        <div class="msg-ok">
+          Concluído! <b>${res.total_baixados}</b> baixado(s), <b>${res.total_imprimir}</b> imprimir • <b>${res.total_conferir}</b> conferir.
+        </div>
+      `;
+
+      const convs = res.conversoes_pendentes || [];
+      if (convs.length > 0) {
+        document.getElementById("loteConvBox").innerHTML = renderBoxConversao(convs[0], "lote");
+      } else {
+        document.getElementById("loteConvBox").innerHTML = "";
+      }
+
+      document.getElementById("tbodyLoteRes").innerHTML = estado.resultadosLote.map(r => {
+        let badge = `<span class="tag tag-imp">IMPRIMIR (Em branco)</span>`;
+        if (r.status_tipo === "ABATIDO") {
+          const cls = r.resultado_lista === "OK" ? "tag-ok" : "tag-val";
+          badge = `<span class="tag ${cls}">${r.resultado_lista}</span>`;
+        } else if (r.status_tipo === "CONFERIR") {
+          badge = `<span class="tag tag-conf">CONFERIR</span>`;
+        }
+        return `
+          <tr>
+            <td>${r.ordem}</td>
+            <td><b>${r.codigo}</b></td>
+            <td>${r.descricao}</td>
+            <td>${r.qtd_pedida_texto}</td>
+            <td>${badge}</td>
+            <td>${r.detalhe}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function copiarColunaValores() {
+      if (!estado.resultadosLote.length) return;
+      const texto = estado.resultadosLote.map(r => (r.resultado_lista === "CONFERIR" ? "" : (r.resultado_lista || ""))).join("\n");
+      navigator.clipboard.writeText(texto);
+    }
+
+    /* CONSULTA RAPIDA */
+    async function consultarRapido() {
+      const local = estado.localAtual;
+      const url = document.getElementById("inpUrl").value.trim();
+      const codigo = document.getElementById("qCod").value.trim();
+      const res = await api("/api/consultar", "POST", { local, codigo, url });
+      const box = document.getElementById("qResultado");
+      if (!res.ok) {
+        box.innerHTML = `<div class="msg-err">${res.erro}</div>`;
+        return;
+      }
+      estado.codigos_acumulados = res.codigos_acumulados || [];
+      estado.historico_universal = res.historico_universal || [];
+      atualizarContadores();
+      renderListaAcumulada();
+      renderHistoricoUniversal();
+
+      if (!res.encontrado) {
+        box.innerHTML = `<div class="msg-err">${res.mensagem}</div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="msg-ok">
+          <b>${res.codigo} — ${res.descricao}</b><br/>
+          Saldo válido disponível em <b>${res.aba_real}</b>: <b>${res.total_disponivel} ${res.un_sugerida}</b> (${res.linhas.length} linha(s))
+        </div>
+        <div class="form-row" style="margin-top:10px;">
+          <div>
+            <label>QUANTIDADE A ABATER</label>
+            <input id="qBaixaQtd" type="text" placeholder="Ex: 2 ou 2un ou 1cx" onkeydown="if(event.key==='Enter') executarBaixaRapida()" />
+          </div>
+          <div>
+            <label>UNIDADE</label>
+            <select id="qBaixaUn">
+              <option value="AUTO">Automática (${res.un_sugerida})</option>
+              <option>UN</option><option>CX</option><option>KG</option><option>PT</option><option>FD</option><option>BD</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="executarBaixaRapida()">Abater Quantidade</button>
+        </div>
+        <div id="qBaixaStatus"></div>
+        <div id="qConvInline"></div>
+      `;
+    }
+
+    async function executarBaixaRapida() {
+      const local = estado.localAtual;
+      const url = document.getElementById("inpUrl").value.trim();
+      const codigo = document.getElementById("qCod").value.trim();
+      const qtd = document.getElementById("qBaixaQtd").value.trim();
+      const un = document.getElementById("qBaixaUn").value;
+      const res = await api("/api/baixar", "POST", { local, codigo, qtd, un, url });
+      const st = document.getElementById("qBaixaStatus");
+      if (!res.ok && res.precisa_conversao) {
+        st.innerHTML = `<div class="msg-err">${res.erro}</div>`;
+        document.getElementById("qConvInline").innerHTML = renderBoxConversao(res, "rapida");
+        if (res.historico_universal) {
+          estado.historico_universal = res.historico_universal;
+          renderHistoricoUniversal();
+        }
+        return;
+      }
+      if (!res.ok) {
+        st.innerHTML = `<div class="msg-err">${res.erro}</div>`;
+        return;
+      }
+      document.getElementById("qConvInline").innerHTML = "";
+      st.innerHTML = `<div class="${res.suficiente ? "msg-ok" : "msg-err"}">${res.mensagem} ${res.resultado_lista ? "→ Retorno: <b>" + res.resultado_lista + "</b>" : ""}</div>`;
+      if (res.pendencias_globais) estado.pendenciasGlobais = res.pendencias_globais;
+      if (res.codigos_acumulados) estado.codigos_acumulados = res.codigos_acumulados;
+      if (res.historico_universal) estado.historico_universal = res.historico_universal;
+      atualizarContadores();
+      renderPendencias();
+      renderListaAcumulada();
+      renderHistoricoUniversal();
+    }
+
+    /* ATUALIZAR NO EXCEL (TODAS AS REGIOES) */
+    function renderPendencias() {
+      const tb = document.getElementById("tbodyPendencias");
+      if (!estado.pendenciasGlobais.length) {
+        tb.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Nenhuma alteração pendente no Excel.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = estado.pendenciasGlobais.map(p => `
+        <tr style="${p.concluido ? "opacity:0.48;text-decoration:line-through;" : ""}">
+          <td><input type="checkbox" ${p.concluido ? "checked" : ""} onchange="togglePend('${p.id}', '${String(p.regiao || "").replace(/'/g, "\\'")}')" /></td>
+          <td><span class="tag tag-reg">${p.regiao || "—"}</span></td>
+          <td><b>${p.celula}</b></td>
+          <td><b>${p.codigo}</b></td>
+          <td>${p.descricao || "—"}</td>
+          <td>${p.antes}</td>
+          <td><span class="tag ${p.tipo === "EXCLUIR" ? "tag-imp" : "tag-ok"}">${p.depois}</span></td>
+          <td>${p.novo_valor_copiar ? `<button class="btn-sm" onclick="navigator.clipboard.writeText('${String(p.novo_valor_copiar).replace(/'/g, "\\'")}')">Copiar</button>` : "Excluir linha"}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function togglePend(id, regiao) {
+      const res = await api("/api/pendencias/toggle", "POST", { local: estado.localAtual, id, regiao });
+      if (res.ok) {
+        estado.pendenciasGlobais = res.pendencias_globais || [];
+        atualizarContadores();
+        renderPendencias();
+      }
+    }
+
+    async function limparPendencias() {
+      const res = await api("/api/pendencias/limpar", "POST", { local: estado.localAtual });
+      if (res.ok) {
+        estado.pendenciasGlobais = res.pendencias_globais || [];
+        atualizarContadores();
+        renderPendencias();
+      }
+    }
+
+    /* LISTA DE CODIGOS (IMPRIMIR) */
+    function renderListaAcumulada() {
+      const tb = document.getElementById("tbodyListaAcum");
+      if (!estado.codigos_acumulados.length) {
+        tb.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">Nenhum código para imprimir na lista.</td></tr>`;
+        return;
+      }
+      tb.innerHTML = estado.codigos_acumulados.map(c => `
+        <tr>
+          <td>${c.hora}</td>
+          <td><span class="tag tag-reg">${c.local}</span></td>
+          <td><b>${c.codigo}</b></td>
+          <td>${c.descricao || "—"}</td>
+          <td><span class="tag tag-imp">IMPRIMIR</span></td>
+          <td><button class="btn-sm" onclick="removerAcum('${c.id}')">✕</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function removerAcum(id) {
+      const res = await api("/api/codigos_acumulados/remover", "POST", { ids: [id] });
+      if (res.ok) {
+        estado.codigos_acumulados = res.codigos_acumulados || [];
+        atualizarContadores();
+        renderListaAcumulada();
+      }
+    }
+
+    async function limparListaAcumulada() {
+      const res = await api("/api/codigos_acumulados/limpar", "POST", {});
+      if (res.ok) {
+        estado.codigos_acumulados = [];
+        atualizarContadores();
+        renderListaAcumulada();
+      }
+    }
+
+    function copiarListaAcumulada() {
+      const txt = estado.codigos_acumulados.map(c => c.codigo).join("\n");
+      navigator.clipboard.writeText(txt);
+    }
+
+    /* CATALOGO 1707 (COM EDICAO INLINE) */
+    async function salvarCatalogoForm() {
+      const res = await api("/api/catalogo/salvar", "POST", {
+        codigo: document.getElementById("catCod").value.trim(),
+        descricao: document.getElementById("catDesc").value.trim(),
+        peso_cx: document.getElementById("catPesoCx").value.trim(),
+        peso_un: document.getElementById("catPesoUn").value.trim(),
+        un_por_cx: document.getElementById("catUnCx").value.trim(),
+        par_un_de: document.getElementById("catParDe").value.trim(),
+        par_fator: document.getElementById("catParFator").value.trim(),
+        par_un_para: document.getElementById("catParPara").value.trim()
+      });
+      if (!res.ok) {
+        alert(res.erro);
+        return;
+      }
+      estado.catalogo = res.catalogo || {};
+      estado.catalogoEditando = null;
+      renderCatalogo();
+    }
+
+    function iniciarEdicaoCatalogo(codigo) {
+      estado.catalogoEditando = String(codigo);
+      renderCatalogo();
+    }
+
+    function cancelarEdicaoCatalogo() {
+      estado.catalogoEditando = null;
+      renderCatalogo();
+    }
+
+    function recalcularUnPorCxCatalogo() {
+      const elCx = document.getElementById("edit-cat-peso-cx");
+      const elUn = document.getElementById("edit-cat-peso-un");
+      const elUnCx = document.getElementById("edit-cat-un-cx");
+      if (!elCx || !elUn || !elUnCx) return;
+
+      const pesoCx = parseFloat(elCx.value.replace(",", "."));
+      const pesoUn = parseFloat(elUn.value.replace(",", "."));
+      if (pesoCx > 0 && pesoUn > 0) {
+        elUnCx.value = Number((pesoCx / pesoUn).toFixed(4));
+      }
+    }
+
+    async function salvarEdicaoCatalogo(codigoAntigo) {
+      const novoCodigo = document.getElementById("edit-cat-cod")?.value.trim() || "";
+      if (!novoCodigo) {
+        alert("O código do produto não pode ficar vazio.");
+        return;
+      }
+
+      if (novoCodigo !== String(codigoAntigo) && estado.catalogo[novoCodigo]) {
+        alert(`Já existe uma conversão cadastrada para o código ${novoCodigo}.`);
+        return;
+      }
+
+      const descricao = document.getElementById("edit-cat-desc")?.value.trim() || "";
+      const peso_cx = document.getElementById("edit-cat-peso-cx")?.value.trim() || "";
+      const peso_un = document.getElementById("edit-cat-peso-un")?.value.trim() || "";
+      const un_por_cx = document.getElementById("edit-cat-un-cx")?.value.trim() || "";
+      const par_un_de = document.getElementById("edit-cat-par-de")?.value.trim().toUpperCase() || "";
+      const par_fator = document.getElementById("edit-cat-par-fator")?.value.trim() || "";
+      const par_un_para = document.getElementById("edit-cat-par-para")?.value.trim().toUpperCase() || "";
+
+      const res = await api("/api/catalogo/salvar", "POST", {
+        codigo: novoCodigo,
+        descricao,
+        peso_cx,
+        peso_un,
+        un_por_cx,
+        par_un_de,
+        par_fator,
+        par_un_para
+      });
+
+      if (!res.ok) {
+        alert(res.erro || "Erro ao salvar alterações no catálogo.");
+        return;
+      }
+
+      estado.catalogo = res.catalogo || {};
+
+      if (novoCodigo !== String(codigoAntigo)) {
+        const resRem = await api("/api/catalogo/remover", "POST", { codigo: codigoAntigo });
+        if (resRem.ok) {
+          estado.catalogo = resRem.catalogo || estado.catalogo;
+        }
+      }
+
+      estado.catalogoEditando = null;
+      renderCatalogo();
+    }
+
+    function renderCatalogo() {
+      const tbody = document.getElementById("tbodyCatalogo");
+      if (!tbody) return;
+
+      const filtro = (document.getElementById("catFiltro")?.value || "").trim().toLowerCase();
+      let vals = Object.values(estado.catalogo || {});
+
+      if (filtro) {
+        vals = vals.filter(v =>
+          String(v.codigo || "").toLowerCase().includes(filtro) ||
+          String(v.descricao || "").toLowerCase().includes(filtro)
+        );
+      }
+
+      if (!vals.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">Nenhuma conversão encontrada no catálogo.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = vals.map(v => {
+        const codStr = String(v.codigo ?? "");
+        const emEdicao = estado.catalogoEditando === codStr;
+        const entriesPares = Object.entries(v.fatores_pares || {});
+        const paresTexto = entriesPares.map(([k, val]) => `1 ${k.replace("->", ` = ${val} `)}`).join(" | ");
+
+        if (emEdicao) {
+          let parDe = "";
+          let parFator = "";
+          let parPara = "";
+          let extrasHtml = "";
+
+          if (entriesPares.length > 0) {
+            const [k0, val0] = entriesPares[0];
+            const partes = k0.split("->");
+            parDe = partes[0] || "";
+            parPara = partes[1] || "";
+            parFator = val0 ?? "";
+
+            if (entriesPares.length > 1) {
+              const resto = entriesPares.slice(1).map(([k, val]) => `1 ${k.replace("->", ` = ${val} `)}`).join(" | ");
+              extrasHtml = `<span class="edit-pair-extra">+ ${escapeHtml(resto)}</span>`;
+            }
+          }
+
+          return `
+            <tr class="editing-row" data-cat-edit="${escapeHtml(codStr)}">
+              <td><input type="text" id="edit-cat-cod" class="edit-input edit-code" value="${escapeHtml(codStr)}" /></td>
+              <td><input type="text" id="edit-cat-desc" class="edit-input" value="${escapeHtml(v.descricao || "")}" placeholder="Descrição do produto" /></td>
+              <td><input type="text" id="edit-cat-peso-cx" class="edit-input edit-num" value="${escapeHtml(v.peso_cx ?? "")}" oninput="recalcularUnPorCxCatalogo()" /></td>
+              <td><input type="text" id="edit-cat-peso-un" class="edit-input edit-num" value="${escapeHtml(v.peso_un ?? "")}" oninput="recalcularUnPorCxCatalogo()" /></td>
+              <td><input type="text" id="edit-cat-un-cx" class="edit-input edit-num" value="${escapeHtml(v.un_por_cx ?? "")}" /></td>
+              <td>
+                <div class="edit-pair-wrap">
+                  <span>1</span>
+                  <input type="text" id="edit-cat-par-de" class="edit-input" value="${escapeHtml(parDe)}" placeholder="FD" />
+                  <span>=</span>
+                  <input type="text" id="edit-cat-par-fator" class="edit-input" value="${escapeHtml(parFator)}" placeholder="12" />
+                  <input type="text" id="edit-cat-par-para" class="edit-input" value="${escapeHtml(parPara)}" placeholder="UN" />
+                  ${extrasHtml}
+                </div>
+              </td>
+              <td>
+                <div class="acoes-cell">
+                  <button type="button" class="btn-salvar btn-sm" onclick="salvarEdicaoCatalogo('${escapeHtml(codStr)}')">Salvar</button>
+                  <button type="button" class="btn-cancelar btn-sm" onclick="cancelarEdicaoCatalogo()">Cancelar</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+
+        return `
+          <tr>
+            <td><b>${escapeHtml(codStr)}</b></td>
+            <td>${escapeHtml(v.descricao || "—")}</td>
+            <td>${escapeHtml(v.peso_cx || "—")}</td>
+            <td>${escapeHtml(v.peso_un || "—")}</td>
+            <td>${escapeHtml(v.un_por_cx || "—")}</td>
+            <td>${escapeHtml(paresTexto || "—")}</td>
+            <td>
+              <div class="acoes-cell">
+                <button type="button" class="btn-editar btn-sm" onclick="iniciarEdicaoCatalogo('${escapeHtml(codStr)}')">Editar</button>
+                <button type="button" class="btn-danger btn-sm" onclick="removerCatalogo('${escapeHtml(codStr)}')">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      if (estado.catalogoEditando !== null) {
+        const row = tbody.querySelector("tr.editing-row");
+        if (row) {
+          row.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              salvarEdicaoCatalogo(estado.catalogoEditando);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              cancelarEdicaoCatalogo();
+            }
+          });
+        }
+        const descInput = document.getElementById("edit-cat-desc");
+        if (descInput) {
+          descInput.focus();
+          descInput.select();
+        }
+      }
+    }
+
+    async function removerCatalogo(codigo) {
+      const res = await api("/api/catalogo/remover", "POST", { codigo });
+      if (res.ok) {
+        estado.catalogo = res.catalogo || {};
+        if (estado.catalogoEditando === String(codigo)) {
+          estado.catalogoEditando = null;
+        }
+        renderCatalogo();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
