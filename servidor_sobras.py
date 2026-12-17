@@ -10,6 +10,7 @@ import urllib.request
 import uuid
 import traceback
 import webbrowser
+import sys
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse, urlunparse
@@ -20,9 +21,18 @@ except ImportError:
     raise SystemExit("Instale o openpyxl antes de rodar: pip install openpyxl")
 
 PORTA = 8765
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-HTML_PATH = os.path.join(BASE_DIR, "index.html")
-CSS_PATH = os.path.join(BASE_DIR, "styles.css")
+
+if getattr(sys, "frozen", False):
+    BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
+    BUNDLE_DIR = getattr(sys, "_MEIPASS", BASE_DIR)
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    BUNDLE_DIR = BASE_DIR
+
+# Interface vem do bundle (ou da pasta local se existir override)
+HTML_PATH = os.path.join(BASE_DIR, "index.html") if os.path.exists(os.path.join(BASE_DIR, "index.html")) else os.path.join(BUNDLE_DIR, "index.html")
+CSS_PATH = os.path.join(BASE_DIR, "styles.css") if os.path.exists(os.path.join(BASE_DIR, "styles.css")) else os.path.join(BUNDLE_DIR, "styles.css")
+
 CONFIG_PATH = os.path.join(BASE_DIR, "config_sobras.json")
 CATALOGO_PATH = os.path.join(BASE_DIR, "catalogo_1707.json")
 PENDENCIAS_PATH = os.path.join(BASE_DIR, "pendencias_sobras.json")
@@ -30,6 +40,8 @@ CODIGOS_ACUMULADOS_PATH = os.path.join(BASE_DIR, "codigos_acumulados.json")
 HISTORICO_UNIVERSAL_PATH = os.path.join(BASE_DIR, "historico_universal.json")
 CACHE_XLSX_PATH = os.path.join(BASE_DIR, "cache_planilha.xlsx")
 META_CACHE_PATH = os.path.join(BASE_DIR, "meta_cache.json")
+
+LOCAIS_PADRAO = ["REGIONAL", "LONDRINA", "MARINGÁ", "CASCAVEL", "PATO BRANCO"]
 
 LOCAIS_PADRAO = ["REGIONAL", "LONDRINA", "MARINGÁ", "CASCAVEL", "PATO BRANCO"]
 

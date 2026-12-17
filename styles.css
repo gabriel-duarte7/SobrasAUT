@@ -1108,3 +1108,61 @@ body.light-theme .tag-reg {
   letter-spacing: 0.04em;
   line-height: 1;
 }
+/* === RESPONSIVIDADE PARA JANELA NAO MAXIMIZADA === */
+.brand-info {
+  min-width: 0;
+}
+.brand-info h1,
+.brand-info small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 230px;
+}
+
+@media (max-width: 1280px) {
+  .topbar {
+    height: auto !important;
+    min-height: 54px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 8px 14px !important;
+  }
+
+  .conn-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .conn-bar input#inpUrl {
+    width: 150px !important;
+  }
+
+@media (max-width: 980px) {
+  .region-switcher {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+
+  .reg-btn {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+  }
+
+  .main-split {
+    flex-direction: column !important;
+    overflow-y: auto !important;
+  }
+
+  .history-aside {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 240px;
+  }
+
+  .lote-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

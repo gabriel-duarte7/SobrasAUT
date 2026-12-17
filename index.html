@@ -77,6 +77,7 @@
         </svg>
         <span id="themeLabel">Claro</span>
       </button>
+      <button id="btnUpdate" type="button" onclick="checarOuAtualizarApp()" title="Verificar atualizações">v1.0.0</button>
     </div>
   </div>
 
@@ -343,6 +344,8 @@
       convInvertida: false
     };
 
+    let infoUpdate = null;
+
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -357,6 +360,37 @@
       if (body) opts.body = JSON.stringify(body);
       const r = await fetch(url, opts);
       return await r.json();
+    }
+
+    async function verificarUpdateSilencioso() {
+      try {
+        const res = await api("/api/versao");
+        const btn = document.getElementById("btnUpdate");
+        if (!btn || !res.ok) return;
+        infoUpdate = res;
+        if (res.disponivel) {
+          btn.textContent = `Atualizar (${res.versao_remota})`;
+          btn.classList.add("btn-primary");
+        } else {
+          btn.textContent = `v${res.versao_atual}`;
+          btn.classList.remove("btn-primary");
+        }
+      } catch (e) {}
+    }
+
+    async function checarOuAtualizarApp() {
+      await verificarUpdateSilencioso();
+      if (!infoUpdate || !infoUpdate.disponivel) {
+        alert(`Você já está na versão mais recente (v${infoUpdate?.versao_atual || "1.0.0"}).`);
+        return;
+      }
+      if (!confirm(`Nova versão ${infoUpdate.versao_remota} disponível!\n${infoUpdate.notas || ""}\n\nDeseja atualizar e reiniciar agora?`)) return;
+      document.getElementById("btnUpdate").textContent = "Atualizando...";
+      const res = await api("/api/atualizar_app", "POST", { url_download: infoUpdate.url_download });
+      if (!res.ok) {
+        alert(res.erro);
+        document.getElementById("btnUpdate").textContent = `Atualizar (${infoUpdate.versao_remota})`;
+      }
     }
 
     function toggleTheme() {
@@ -454,6 +488,7 @@
         atualizarContadores();
         await carregarPlanilha(false);
         setInterval(pollEstadoRapido, 5000);
+        verificarUpdateSilencioso();
       } catch (err) {
         reportarErroCmd("init", err.message, err.stack);
       }
