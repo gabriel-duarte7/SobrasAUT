@@ -1,6 +1,6 @@
-# Monitor Visual de Sobras — Sobras & Faltas (WinThor 1707)
+# Monitor Visual de Sobras — Sobras & Faltas (Padrão 1707)
 
-Aplicação desktop e web local em Python para consultar, controlar e dar baixa em planilhas de **sobras de estoque** (Excel Online / SharePoint ou `.xlsx` local) divididas por região, com conversão automática de unidades (**Catálogo WinThor 1707**), guia de edição com verificação em segundo plano, fila de impressão e histórico universal.
+Aplicação desktop e web local em Python para consultar, controlar e dar baixa em planilhas de **sobras de estoque** (Excel Online / SharePoint ou `.xlsx` local) divididas por região, com conversão automática de unidades (**Catálogo 1707**), guia de edição com verificação em segundo plano, fila de impressão e histórico universal.
 
 ![Windows](https://img.shields.io/badge/Plataforma-Windows-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
@@ -57,6 +57,7 @@ MonitorSobras/
 ├── index.html                 # Interface web completa (abas, tabelas, edição inline e histórico)
 ├── styles.css                 # Estilos e temas Claro / Escuro
 ├── version.json               # Versão atual, notas e URL de download para auto-update
+├── instalar_dependencias.bat  # Instalador automático (Python 3, openpyxl, pywebview e WebView2)
 ├── Launcher.cs                # Launcher nativo em C# (opcional, abre sem console)
 ├── compilar_launcher.bat      # Script para compilar o launcher via csc.exe (opcional)
 ├── config_sobras.json         # Criado automaticamente (URL do SharePoint e última região)
@@ -72,23 +73,37 @@ MonitorSobras/
 
 ## Pré-requisitos
 
-- **Windows 10 ou 11** (recomendado para o modo desktop com WebView2 e launcher nativo).
-- **Python 3.x**
+- **Windows 10 ou 11** (recomendado para o modo desktop com WebView2, launcher nativo e instalador `.bat`).
+- **Python 3.8+** (caso não esteja instalado, o `instalar_dependencias.bat` tenta instalar o Python 3.12 automaticamente via `winget`).
+- **Microsoft Edge WebView2 Runtime** (necessário para abrir a janela desktop via `pywebview`; também verificado e instalado pelo `instalar_dependencias.bat`).
 - **Pacotes Python:**
   - `openpyxl` (obrigatório)
-  - `pywebview` (obrigatório apenas para abrir no modo janela desktop via `app_desktop.py`)
+  - `pywebview` (obrigatório apenas para abrir no modo janela desktop via `app_desktop.py`; no Windows já traz o `pythonnet`)
 
 ---
 
 ## Como Executar
 
-1. Instale as dependências:
+### 1. Instalar as dependências
+
+#### Opção A — Automática (recomendado no Windows)
+
+Dê dois cliques em **`instalar_dependencias.bat`** na pasta do projeto. O script é autossuficiente (não precisa de `requirements.txt`) e executa 4 etapas:
+
+1. **Localiza ou instala o Python 3 (3.8+):** verifica o launcher `py -3`, o `PATH` (ignorando o atalho falso `\WindowsApps\` da Microsoft Store) e as pastas padrão (`Python38` a `Python314`). Se não encontrar, tenta instalar o **Python 3.12** via `winget` (`--scope user`, sem exigir administrador) ou exibe o link oficial lembrando de marcar **"Add python.exe to PATH"**.
+2. **Atualiza o `pip` e instala `openpyxl` e `pywebview`:** caso falhe por permissão em máquinas restritas, tenta novamente com `--user`.
+3. **Verifica o Microsoft Edge WebView2 Runtime:** consulta o Registro do Windows e, se não estiver instalado, tenta instalar `Microsoft.EdgeWebView2Runtime` silenciosamente via `winget` (exibindo o link manual caso falhe).
+4. **Valida a instalação:** testa a importação real de `openpyxl`, `pywebview` e a presença do módulo `clr` (`pythonnet`), mostrando as versões e pausando a janela ao final para conferência.
+
+> **Notas:** o instalador não inclui o `pyinstaller` (só necessário se você for gerar um `.exe` autocontido). Se o computador bloquear `winget` ou o WebView2, o `servidor_sobras.py` continua funcionando normalmente no navegador.
+
+#### Opção B — Manual
 
 ```bash
 pip install openpyxl pywebview
 ```
 
-2. Escolha o modo de execução:
+### 2. Executar o aplicativo
 
 - **Modo Desktop (janela própria com `pywebview` e checagem de versão):**
 
