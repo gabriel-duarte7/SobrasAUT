@@ -124,5 +124,107 @@
     "peso_un": 0.0,
     "un_por_cx": 100.0,
     "fatores_pares": {}
+  },
+  "132839": {
+    "codigo": "132839",
+    "descricao": "FRUTA FRAMBOESA IQF 1,01KG CG CONFRESC I",
+    "peso_cx": 5.05,
+    "peso_un": 1.01,
+    "un_por_cx": 5.0,
+    "fatores_pares": {}
+  },
+  "136838": {
+    "codigo": "136838",
+    "descricao": "OLEO ALGODAO 14,5KG CHEF&CO",
+    "peso_cx": 0.0,
+    "peso_un": 0.0,
+    "un_por_cx": 1.0,
+    "fatores_pares": {
+      "BD->UN": 1.0
+    }
+  },
+  "154852": {
+    "codigo": "154852",
+    "descricao": "BV CARNE MOIDA 1KG CG BRASA",
+    "peso_cx": 9.0,
+    "peso_un": 1.0,
+    "un_por_cx": 9.0,
+    "fatores_pares": {}
+  },
+  "91667": {
+    "codigo": "91667",
+    "descricao": "#N/A",
+    "peso_cx": 25.0,
+    "peso_un": 1.0,
+    "un_por_cx": 25.0,
+    "fatores_pares": {}
+  },
+  "154785": {
+    "codigo": "154785",
+    "descricao": "CHURROS DOCE DE LEITE 1KG CG 99 CONGELAD",
+    "peso_cx": 12.0,
+    "peso_un": 1.0,
+    "un_por_cx": 12.0,
+    "fatores_pares": {}
+  },
+  "5339": {
+    "codigo": "5339",
+    "descricao": "FGO COXINHA DA ASA PCT DIPLOMATA",
+    "peso_cx": 18.0,
+    "peso_un": 1.0,
+    "un_por_cx": 18.0,
+    "fatores_pares": {}
+  },
+  "109534": {
+    "codigo": "109534",
+    "descricao": "#N/A",
+    "peso_cx": 18.0,
+    "peso_un": 1.0,
+    "un_por_cx": 18.0,
+    "fatores_pares": {}
+  },
+  "166160": {
+    "codigo": "166160",
+    "descricao": "#N/A",
+    "peso_cx": 24.0,
+    "peso_un": 4.0,
+    "un_por_cx": 6.0,
+    "fatores_pares": {}
+  },
+  "91790": {
+    "codigo": "91790",
+    "descricao": "FGO FILEZINHO SASSAMI PCT CG DIPLOMATA",
+    "peso_cx": 18.0,
+    "peso_un": 1.0,
+    "un_por_cx": 18.0,
+    "fatores_pares": {}
+  },
+  "158094": {
+    "codigo": "158094",
+    "descricao": "COGUMELO FAT 1,8KG CHEFCO",
+    "peso_cx": 10.8,
+    "peso_un": 1.8,
+    "un_por_cx": 6.0,
+    "fatores_pares": {
+      "BD->UN": 6.0
+    }
+  },
+  "158104": {
+    "codigo": "158104",
+    "descricao": "AZEITONA VERDE MEDIA C/CAR 1,8KG CHEF&CO",
+    "peso_cx": 10.8,
+    "peso_un": 1.8,
+    "un_por_cx": 6.0,
+    "fatores_pares": {
+      "BD->UN": 6.0
+    }
+  },
+  "120171": {
+    "codigo": "120171",
+    "descricao": "#N/A",
+    "peso_cx": 20.0,
+    "peso_un": 1.0,
+    "un_por_cx": 20.0,
+    "fatores_pares": {}
   }
 }

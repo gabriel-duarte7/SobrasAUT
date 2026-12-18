@@ -1,3 +1,4 @@
+<!-- Sobras & Faltas — index.html (Copiar Códigos agora limpa a lista após copiar; servidor_sobras.py não precisa alterar) -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -355,6 +356,16 @@
         .replace(/'/g, "&#39;");
     }
 
+    function escapeJsArg(str) {
+      return escapeHtml(
+        String(str ?? "")
+          .replace(/\\/g, "\\\\")
+          .replace(/'/g, "\\'")
+          .replace(/\r/g, "\\r")
+          .replace(/\n/g, "\\n")
+      );
+    }
+
     async function api(url, method = "GET", body = null) {
       const opts = { method, headers: { "Content-Type": "application/json" } };
       if (body) opts.body = JSON.stringify(body);
@@ -672,39 +683,42 @@
       atualizarContagemLote();
     }
 
-    function renderBoxConversao(conv, callbackStr) {
+    function renderBoxConversao(conv, callbackStr, totalPendentes = 1) {
       const uOrig = conv.un_orig_sigla || "UN";
       const uDest = conv.un_dest_sigla || "FD";
       const ladoA = estado.convInvertida ? uOrig : uDest;
       const ladoB = estado.convInvertida ? uDest : uOrig;
+      const infoRest = totalPendentes > 1
+        ? ` <small style="font-weight:600;opacity:0.85;">(1 de ${totalPendentes} restante(s))</small>`
+        : "";
 
       return `
         <div class="conv-card">
-          <h4>Falta conversão para o código ${conv.codigo} ${conv.descricao ? "(" + conv.descricao + ")" : ""}</h4>
+          <h4>Falta conversão para o código ${escapeHtml(conv.codigo)} ${conv.descricao ? "(" + escapeHtml(conv.descricao) + ")" : ""}${infoRest}</h4>
           <p style="font-size:11.5px;color:var(--text);">
-            Na planilha consta <b>"${conv.un_origem}"</b> e o pedido está em <b>"${conv.un_destino}"</b>.
+            Na planilha consta <b>"${escapeHtml(conv.un_origem)}"</b> e o pedido está em <b>"${escapeHtml(conv.un_destino)}"</b>.
           </p>
           <div class="conv-pair-box">
-            <span><b>1 ${ladoA}</b> =</span>
+            <span><b>1 ${escapeHtml(ladoA)}</b> =</span>
             <input id="convParFator" type="text" placeholder="Ex: 12" style="width:80px;" />
-            <span><b>${ladoB}</b></span>
-            <button type="button" class="btn-sm" onclick="inverterParConv('${conv.codigo}','${(conv.descricao||"").replace(/'/g,"")}','${conv.un_origem}','${conv.un_destino}','${uOrig}','${uDest}','${callbackStr}')">Inverter</button>
+            <span><b>${escapeHtml(ladoB)}</b></span>
+            <button type="button" class="btn-sm" onclick="inverterParConv('${escapeJsArg(conv.codigo)}','${escapeJsArg(conv.descricao || "")}','${escapeJsArg(conv.un_origem)}','${escapeJsArg(conv.un_destino)}','${escapeJsArg(uOrig)}','${escapeJsArg(uDest)}','${escapeJsArg(callbackStr)}',${totalPendentes})">Inverter</button>
           </div>
           <div class="conv-grid">
             <div><label>PESO 1 CX (KG)</label><input id="convPesoCx" type="text" placeholder="15" /></div>
             <div><label>PESO 1 UN (KG)</label><input id="convPesoUn" type="text" placeholder="2.5" /></div>
             <div><label>UN POR CX</label><input id="convUnCx" type="text" placeholder="6" /></div>
           </div>
-          <button class="btn-primary" onclick="salvarConvInline('${conv.codigo}','${(conv.descricao||"").replace(/'/g,"")}','${ladoA}','${ladoB}','${callbackStr}')">
+          <button class="btn-primary" onclick="salvarConvInline('${escapeJsArg(conv.codigo)}','${escapeJsArg(conv.descricao || "")}','${escapeJsArg(ladoA)}','${escapeJsArg(ladoB)}','${escapeJsArg(callbackStr)}')">
             Salvar Conversão e Reprocessar
           </button>
         </div>
       `;
     }
 
-    function inverterParConv(codigo, descricao, un_origem, un_destino, un_orig_sigla, un_dest_sigla, callbackStr) {
+    function inverterParConv(codigo, descricao, un_origem, un_destino, un_orig_sigla, un_dest_sigla, callbackStr, totalPendentes = 1) {
       estado.convInvertida = !estado.convInvertida;
-      const html = renderBoxConversao({ codigo, descricao, un_origem, un_destino, un_orig_sigla, un_dest_sigla }, callbackStr);
+      const html = renderBoxConversao({ codigo, descricao, un_origem, un_destino, un_orig_sigla, un_dest_sigla }, callbackStr, totalPendentes);
       if (callbackStr === "lote") document.getElementById("loteConvBox").innerHTML = html;
       else document.getElementById("qConvInline").innerHTML = html;
     }
@@ -777,19 +791,25 @@
       renderListaAcumulada();
       renderHistoricoUniversal();
 
-      document.getElementById("tituloLoteValores").textContent =
-        `2. Valores Retornados (${res.total_baixados} baixados • ${res.total_imprimir} imprimir)`;
-
-      document.getElementById("loteResumoMsg").innerHTML = `
-        <div class="msg-ok">
-          Concluído! <b>${res.total_baixados}</b> baixado(s), <b>${res.total_imprimir}</b> imprimir • <b>${res.total_conferir}</b> conferir.
-        </div>
-      `;
-
       const convs = res.conversoes_pendentes || [];
-      if (convs.length > 0) {
-        document.getElementById("loteConvBox").innerHTML = renderBoxConversao(convs[0], "lote");
+      if (res.aguardando_conversao && convs.length > 0) {
+        document.getElementById("tituloLoteValores").textContent =
+          `2. Prévia (Aguardando ${convs.length} conversão(ões))`;
+        document.getElementById("loteResumoMsg").innerHTML = `
+          <div class="msg-err">
+            Falta conversão para <b>${convs.length}</b> código(s) no Catálogo 1707.
+            Adicione as conversões abaixo — as listas de <b>Imprimir</b>, <b>Atualizar no Excel</b> e <b>Histórico</b> só serão gravadas após converter todos.
+          </div>
+        `;
+        document.getElementById("loteConvBox").innerHTML = renderBoxConversao(convs[0], "lote", convs.length);
       } else {
+        document.getElementById("tituloLoteValores").textContent =
+          `2. Valores Retornados (${res.total_baixados} baixados • ${res.total_imprimir} imprimir)`;
+        document.getElementById("loteResumoMsg").innerHTML = `
+          <div class="msg-ok">
+            Concluído! <b>${res.total_baixados}</b> baixado(s), <b>${res.total_imprimir}</b> imprimir • <b>${res.total_conferir}</b> conferir.
+          </div>
+        `;
         document.getElementById("loteConvBox").innerHTML = "";
       }
 
@@ -974,9 +994,38 @@
       }
     }
 
-    function copiarListaAcumulada() {
+    async function copiarListaAcumulada() {
+      if (!estado.codigos_acumulados.length) return;
       const txt = estado.codigos_acumulados.map(c => c.codigo).join("\n");
-      navigator.clipboard.writeText(txt);
+
+      let copiou = false;
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(txt);
+          copiou = true;
+        } catch (_) {}
+      }
+
+      if (!copiou) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = txt;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          copiou = document.execCommand("copy");
+          ta.remove();
+        } catch (_) {}
+      }
+
+      if (copiou) {
+        await limparListaAcumulada();
+      } else {
+        alert("Não foi possível copiar os códigos. A lista não foi limpa.");
+      }
     }
 
     /* CATALOGO 1707 (COM EDICAO INLINE) */

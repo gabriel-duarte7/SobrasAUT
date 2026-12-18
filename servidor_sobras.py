@@ -1,3 +1,4 @@
+# servidor_sobras.py
 import datetime
 import json
 import os
@@ -40,8 +41,6 @@ CODIGOS_ACUMULADOS_PATH = os.path.join(BASE_DIR, "codigos_acumulados.json")
 HISTORICO_UNIVERSAL_PATH = os.path.join(BASE_DIR, "historico_universal.json")
 CACHE_XLSX_PATH = os.path.join(BASE_DIR, "cache_planilha.xlsx")
 META_CACHE_PATH = os.path.join(BASE_DIR, "meta_cache.json")
-
-LOCAIS_PADRAO = ["REGIONAL", "LONDRINA", "MARINGÁ", "CASCAVEL", "PATO BRANCO"]
 
 LOCAIS_PADRAO = ["REGIONAL", "LONDRINA", "MARINGÁ", "CASCAVEL", "PATO BRANCO"]
 
@@ -1554,6 +1553,8 @@ class GestorSobrasService:
         linhas_virtuais.sort(key=lambda x: (x["data_iso"], x["validade_iso"], x["row_num"]))
 
         resultados = []
+        acumulados_pendentes = []
+        historico_pendentes = []
         conversoes_pendentes = []
         conversoes_vistas = set()
         un_padrao_norm = normalizar_texto(un_padrao)
@@ -1613,7 +1614,7 @@ class GestorSobrasService:
                     "resultado_lista": "CONFERIR",
                     "detalhe": det_err_in,
                 })
-                self._registrar_historico(aba_real, cod, desc_prod, qtd_txt_raw or "—", "CONFERIR", "CONFERIR", det_err_in)
+                historico_pendentes.append((aba_real, cod, desc_prod, qtd_txt_raw or "—", "CONFERIR", "CONFERIR", det_err_in))
                 continue
 
             qtd_pedida_fmt = f"{formatar_num_br(qtd_precisa)} {un_pedida}"
@@ -1633,7 +1634,7 @@ class GestorSobrasService:
                         "resultado_lista": "CONFERIR",
                         "detalhe": det_err_pl,
                     })
-                    self._registrar_historico(aba_real, cod, desc_prod, qtd_pedida_fmt, "CONFERIR", "CONFERIR", det_err_pl)
+                    historico_pendentes.append((aba_real, cod, desc_prod, qtd_pedida_fmt, "CONFERIR", "CONFERIR", det_err_pl))
                 elif expiradas_plan_cod:
                     tem_venc = any(x.get("vencida") for x in expiradas_plan_cod)
                     motivo_exp = (
@@ -1652,8 +1653,8 @@ class GestorSobrasService:
                         "resultado_lista": "",
                         "detalhe": motivo_exp,
                     })
-                    self._registrar_codigo_acumulado(cod, desc_prod, aba_real, "IMPRIMIR", "")
-                    self._registrar_historico(aba_real, cod, desc_prod, qtd_pedida_fmt, "", "IMPRIMIR", motivo_exp)
+                    acumulados_pendentes.append((cod, desc_prod, aba_real, "IMPRIMIR", ""))
+                    historico_pendentes.append((aba_real, cod, desc_prod, qtd_pedida_fmt, "", "IMPRIMIR", motivo_exp))
                 else:
                     motivo_sem = f"Sem saldo válido na aba {aba_real} — Imprimir."
                     resultados.append({
@@ -1667,8 +1668,8 @@ class GestorSobrasService:
                         "resultado_lista": "",
                         "detalhe": motivo_sem,
                     })
-                    self._registrar_codigo_acumulado(cod, "", aba_real, "IMPRIMIR", "")
-                    self._registrar_historico(aba_real, cod, "", qtd_pedida_fmt, "", "IMPRIMIR", motivo_sem)
+                    acumulados_pendentes.append((cod, "", aba_real, "IMPRIMIR", ""))
+                    historico_pendentes.append((aba_real, cod, "", qtd_pedida_fmt, "", "IMPRIMIR", motivo_sem))
                 continue
 
             linhas_convertidas = []
@@ -1708,9 +1709,9 @@ class GestorSobrasService:
                     "un_dest_sigla": un_pedida,
                     "suficiente": False,
                     "resultado_lista": "CONFERIR",
-                    "detalhe": f"{motivo_conv} — Conferir manual.",
+                    "detalhe": f"{motivo_conv} — Aguardando conversão.",
                 })
-                self._registrar_historico(aba_real, cod, desc_prod, qtd_pedida_fmt, "CONFERIR", "CATALOGO", motivo_conv)
+                historico_pendentes.append((aba_real, cod, desc_prod, qtd_pedida_fmt, "CONFERIR", "CATALOGO", motivo_conv))
                 if cod not in conversoes_vistas:
                     conversoes_vistas.add(cod)
                     conversoes_pendentes.append(falta_conversao_info)
@@ -1731,7 +1732,7 @@ class GestorSobrasService:
                         "resultado_lista": "CONFERIR",
                         "detalhe": det_ins_err,
                     })
-                    self._registrar_historico(aba_real, cod, desc_prod, qtd_pedida_fmt, "CONFERIR", "CONFERIR", det_ins_err)
+                    historico_pendentes.append((aba_real, cod, desc_prod, qtd_pedida_fmt, "CONFERIR", "CONFERIR", det_ins_err))
                 else:
                     det_ins = f"Insuficiente (disponível: {formatar_num_br(total_disp)} {un_pedida}) — Imprimir."
                     resultados.append({
@@ -1745,8 +1746,8 @@ class GestorSobrasService:
                         "resultado_lista": "",
                         "detalhe": det_ins,
                     })
-                    self._registrar_codigo_acumulado(cod, desc_prod, aba_real, "IMPRIMIR", "")
-                    self._registrar_historico(aba_real, cod, desc_prod, qtd_pedida_fmt, "", "IMPRIMIR", det_ins)
+                    acumulados_pendentes.append((cod, desc_prod, aba_real, "IMPRIMIR", ""))
+                    historico_pendentes.append((aba_real, cod, desc_prod, qtd_pedida_fmt, "", "IMPRIMIR", det_ins))
                 continue
 
             restante_necessario = qtd_precisa
@@ -1812,7 +1813,32 @@ class GestorSobrasService:
                 "resultado_lista": resultado_lista,
                 "detalhe": detalhe_ab,
             })
-            self._registrar_historico(aba_real, cod, desc_prod, qtd_pedida_fmt, resultado_lista, tipo_acao_hist, detalhe_ab)
+            historico_pendentes.append((aba_real, cod, desc_prod, qtd_pedida_fmt, resultado_lista, tipo_acao_hist, detalhe_ab))
+
+        total_baixados = sum(1 for r in resultados if r.get("status_tipo") == "ABATIDO")
+        total_conferir = sum(1 for r in resultados if r.get("status_tipo") == "CONFERIR")
+        total_imprimir = sum(1 for r in resultados if r.get("status_tipo") == "IMPRIMIR")
+
+        # Só grava nas listas definitivas (Imprimir, Atualizar no Excel e Histórico)
+        # quando todas as conversões pendentes desta lista forem resolvidas.
+        if conversoes_pendentes:
+            return {
+                "ok": True,
+                "aguardando_conversao": True,
+                "aba_real": aba_real,
+                "resultados": resultados,
+                "conversoes_pendentes": conversoes_pendentes,
+                "total_baixados": total_baixados,
+                "total_imprimir": total_imprimir,
+                "total_conferir": total_conferir,
+                "linhas_apagadas": 0,
+                "linhas_atualizadas": 0,
+                "pendencias": self.alteracoes_pendentes.get(aba_real, []),
+                "pendencias_globais": self._listar_todas_pendencias(),
+                "total_pendencias": self._total_pendencias_abertas(),
+                "codigos_acumulados": self.codigos_acumulados,
+                "historico_universal": self.historico_universal,
+            }
 
         qtd_apagadas = 0
         qtd_atualizadas = 0
@@ -1859,12 +1885,15 @@ class GestorSobrasService:
                 )
                 qtd_atualizadas += 1
 
-        total_baixados = sum(1 for r in resultados if r.get("status_tipo") == "ABATIDO")
-        total_conferir = sum(1 for r in resultados if r.get("status_tipo") == "CONFERIR")
-        total_imprimir = sum(1 for r in resultados if r.get("status_tipo") == "IMPRIMIR")
+        for ac in acumulados_pendentes:
+            self._registrar_codigo_acumulado(*ac)
+
+        for h in historico_pendentes:
+            self._registrar_historico(*h)
 
         return {
             "ok": True,
+            "aguardando_conversao": False,
             "aba_real": aba_real,
             "resultados": resultados,
             "conversoes_pendentes": conversoes_pendentes,
