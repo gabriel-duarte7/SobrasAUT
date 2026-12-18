@@ -1,6 +1,6 @@
-# Monitor Visual de Sobras — Sobras & Faltas (Padrão 1707)
+# Monitor Visual de Sobras — Sobras & Faltas (WinThor 1707)
 
-Aplicação desktop e web local em Python para consultar, controlar e dar baixa em planilhas de **sobras de estoque** (Excel Online / SharePoint ou `.xlsx` local) divididas por região, com conversão automática de unidades (**Catálogo 1707**), guia de edição com verificação em segundo plano, fila de impressão e histórico universal.
+Aplicação desktop e web local em Python para consultar, controlar e dar baixa em planilhas de **sobras de estoque** (Excel Online / SharePoint ou `.xlsx` local) divididas por região, com conversão automática de unidades (**Catálogo WinThor 1707**), guia de edição com verificação em segundo plano, fila de impressão e histórico universal.
 
 ![Windows](https://img.shields.io/badge/Plataforma-Windows-0078D6?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
